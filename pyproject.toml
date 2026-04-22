@@ -1,0 +1,12 @@
+[project]
+name = "agentic-ai-in-practice-dawts-2026"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp>=3.2.4",
+    "nodejs>=0.1.1",
+    "npx>=0.1.6",
+    "yfinance>=1.3.0",
+]

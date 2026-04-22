@@ -47,7 +47,11 @@ def get_stock_price(ticker: str) -> dict:
 
 @mcp.tool
 def get_stock_history(ticker: str, days: int = 7) -> list[dict]:
-    """Return daily OHLCV history for the last N days (default 7)."""
+    """Return daily OHLCV history for the last N days (default 7).
+    
+    Use this tool when you need to analyze historical trends, past performance, or multiple days of data.
+    If you only need the single most recent or current stock price, use get_stock_price instead.
+    """
     period = f"{max(1, int(days))}d"
     df = yf.Ticker(ticker).history(period=period)
     df = df.reset_index()
@@ -60,7 +64,23 @@ def get_stock_history(ticker: str, days: int = 7) -> list[dict]:
             "close": float(row["Close"]),
             "volume": int(row["Volume"]),
         }
-        for _, row in df.iterrows()
+    ]
+
+
+@mcp.tool
+def get_dividends(ticker: str) -> list[dict]:
+    """Return the last 12 months of dividend payments."""
+    import pandas as pd
+    dividends = yf.Ticker(ticker).dividends
+    if dividends.empty:
+        return []
+    
+    one_year_ago = pd.Timestamp.now(tz=dividends.index.tz) - pd.DateOffset(years=1)
+    recent_dividends = dividends[dividends.index >= one_year_ago]
+    
+    return [
+        {"date": date.strftime("%Y-%m-%d"), "amount": float(amount)}
+        for date, amount in recent_dividends.items()
     ]
 
 
@@ -83,6 +103,20 @@ def ticker_summary(ticker: str) -> dict:
         "currency": price["currency"],
     }
 
+@mcp.resource("stocks://{ticker}/dividends")
+def dividends(ticker: str) -> dict:
+    """Return dividend history for the last N days (default 7)."""
+    t = yf.Ticker(ticker)
+    dividends = t.dividends
+    one_year_ago = pd.Timestamp.now(tz=dividends.index.tz) - pd.DateOffset(years=1)
+    recent = dividends[dividends.index >= one_year_ago]
+    return {
+        "ticker": ticker.upper(),
+        "dividends": [
+            {"date": date.strftime("%Y-%m-%d"), "amount": float(amount)}
+            for date, amount in recent.items()
+        ]
+    }
 
 @mcp.prompt
 def analyze_stock(ticker: str) -> str:
